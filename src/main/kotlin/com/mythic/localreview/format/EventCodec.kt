@@ -210,6 +210,7 @@ object EventCodec {
                     }
                 }))
             }
+            is Anchor.Diff -> error("Anchor.Diff is memory-only and must not be encoded into a review log")
         }
     }
 

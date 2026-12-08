@@ -1,6 +1,7 @@
 package com.mythic.localreview.export
 
 import com.mythic.localreview.format.Anchor
+import com.mythic.localreview.format.AnchorRange
 import com.mythic.localreview.format.Annotation
 import com.mythic.localreview.format.AnnotationStatus
 import com.mythic.localreview.format.ChangedFile
@@ -51,7 +52,7 @@ class ExportInput(
 
 private val Annotation.open get() = status == AnnotationStatus.OPEN
 
-private fun langOf(path: String?): String = when (path?.substringAfterLast('.', "")?.lowercase()) {
+internal fun langOf(path: String?): String = when (path?.substringAfterLast('.', "")?.lowercase()) {
     "kt", "kts" -> "kotlin"; "java" -> "java"; "py" -> "python"; "js", "mjs" -> "javascript"; "ts" -> "typescript"
     "tsx" -> "tsx"; "jsx" -> "jsx"; "go" -> "go"; "rs" -> "rust"; "rb" -> "ruby"; "c", "h" -> "c"
     "cpp", "cc", "hpp" -> "cpp"; "cs" -> "csharp"; "sh" -> "bash"; "json" -> "json"; "xml" -> "xml"; "yml", "yaml" -> "yaml"
@@ -59,10 +60,11 @@ private fun langOf(path: String?): String = when (path?.substringAfterLast('.', 
     else -> ""
 }
 
-private fun anchorPath(c: Annotation): String? = when (val a = c.anchor) {
+internal fun anchorPath(c: Annotation): String? = when (val a = c.anchor) {
     Anchor.Review -> null
     is Anchor.File -> a.path
     is Anchor.Lines -> a.path
+    is Anchor.Diff -> a.path
 }
 
 private fun range(start: Int, end: Int) = if (start == end) "$start" else "$start-$end"
@@ -73,13 +75,16 @@ private fun sideWord(s: Side) = if (s == Side.OLD) "base" else "head"
 fun locationOf(c: Annotation, outdated: Boolean = false): String = when (val a = c.anchor) {
     Anchor.Review -> "(whole review)"
     is Anchor.File -> "`${a.path}` (file${if (outdated) ", outdated" else ""})"
-    is Anchor.Lines -> {
-        val parts = a.ranges.joinToString(", ") { "${sideWord(it.side)} ${range(it.startLine, it.endLine)}" }
-        "`${a.path}` ($parts${if (outdated) ", outdated" else ""})"
-    }
+    is Anchor.Lines -> linesLocation(a.path, a.ranges, outdated)
+    is Anchor.Diff -> linesLocation(a.path, a.ranges, outdated)
 }
 
-private fun fence(code: List<String>, lang: String): String {
+private fun linesLocation(path: String, ranges: List<AnchorRange>, outdated: Boolean): String {
+    val parts = ranges.joinToString(", ") { "${sideWord(it.side)} ${range(it.startLine, it.endLine)}" }
+    return "`$path` ($parts${if (outdated) ", outdated" else ""})"
+}
+
+internal fun fence(code: List<String>, lang: String): String {
     val body = code.joinToString("\n")
     val ticks = "`".repeat(maxOf(3, (Regex("`+").findAll(body).maxOfOrNull { it.value.length } ?: 0) + 1))
     return "$ticks$lang\n$body\n$ticks"
@@ -87,9 +92,13 @@ private fun fence(code: List<String>, lang: String): String {
 
 private fun quote(text: String) = text.trim().lines().joinToString("\n") { if (it.isBlank()) ">" else "> $it" }
 
-private fun snippets(c: Annotation): List<Pair<String?, List<String>>> {
-    val a = c.anchor as? Anchor.Lines ?: return emptyList()
-    return a.ranges.filter { it.snapshot.lines.isNotEmpty() }.map { (if (a.ranges.size > 1) sideWord(it.side) else null) to it.snapshot.lines }
+internal fun snippets(c: Annotation): List<Pair<String?, List<String>>> {
+    val ranges = when (val a = c.anchor) {
+        is Anchor.Lines -> a.ranges
+        is Anchor.Diff -> a.ranges
+        else -> return emptyList()
+    }
+    return ranges.filter { it.snapshot.lines.isNotEmpty() }.map { (if (ranges.size > 1) sideWord(it.side) else null) to it.snapshot.lines }
 }
 
 object MarkdownReport {

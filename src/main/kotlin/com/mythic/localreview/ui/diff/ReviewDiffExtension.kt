@@ -17,12 +17,17 @@ import com.mythic.localreview.ui.ActiveReview
 import com.mythic.localreview.ui.ReviewService
 import com.mythic.localreview.ui.comments.CommentDialog
 
-/** Hooks the review UI into every diff viewer whose request carries a [ReviewFileContext]. */
+/** Hooks the review UI into every diff viewer whose request carries a [ReviewFileContext], and ephemeral annotations into every other text diff. */
 class ReviewDiffExtension : DiffExtension() {
     override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
-        val ctx = request.getUserData(ReviewDiff.CONTEXT) ?: return
         if (request !is ContentDiffRequest) return
-        DiffReviewController(viewer, ctx, request)
+        val ctx = request.getUserData(ReviewDiff.CONTEXT)
+        if (ctx != null) {
+            DiffReviewController(viewer, ctx, request)
+            return
+        }
+        val project = context.project ?: return
+        DiffNotesController.tryInstall(viewer, request, project)
     }
 }
 

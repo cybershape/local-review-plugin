@@ -78,5 +78,17 @@
       <action id="LocalReview.MarkSelectedUnviewed" class="com.mythic.localreview.ui.MarkSelectedUnviewedAction"/>
       <action id="LocalReview.CommentOnSelectedFile" class="com.mythic.localreview.ui.CommentOnSelectedFileAction"/>
     </group>
+
+    <!-- Ephemeral diff annotations (memory-only, no review): the exit to the agent. -->
+    <action id="LocalReview.CopyDiffNotes" class="com.mythic.localreview.ui.CopyDiffNotesAction"
+            text="Copy All Diff Annotations" description="Copy every open annotation of the ordinary diffs of this project as one agent prompt"
+            icon="AllIcons.Actions.Copy">
+      <add-to-group group-id="Diff.ViewerToolbar" anchor="last"/>
+    </action>
+    <action id="LocalReview.ClearDiffNotes" class="com.mythic.localreview.ui.ClearDiffNotesAction"
+            text="Clear All Diff Annotations" description="Forget every diff annotation of this project session (they are not saved anywhere)"
+            icon="AllIcons.Actions.GC">
+      <add-to-group group-id="Diff.ViewerToolbar" anchor="last"/>
+    </action>
   </actions>
 </idea-plugin>

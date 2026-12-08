@@ -25,6 +25,7 @@ class ChangeSetTest {
             r.mv("d/f$i.txt", "e/g$i.txt")
             Files.writeString(r.dir.resolve("e/g$i.txt"), Files.readString(r.dir.resolve("e/g$i.txt")) + "edited $i\n")
         }
+        r.dir.resolve("script.sh").toFile().setExecutable(true)
         r.git.run("update-index", "--chmod=+x", "script.sh")
         r.delete("keep.txt")
         r.write("new.txt", "n\n")

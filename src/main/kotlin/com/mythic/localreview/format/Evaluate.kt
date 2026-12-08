@@ -71,6 +71,7 @@ object Evaluate {
             is Anchor.File -> anchor.pin
             is Anchor.Lines -> anchor.pin
             Anchor.Review -> return CommentState.Current
+            is Anchor.Diff -> return CommentState.Outdated(null) // memory-only anchor; a review never holds one
         }
         if (anchorPin == pin) return CommentState.Current
         val path = if (anchor is Anchor.File) anchor.path else (anchor as Anchor.Lines).path

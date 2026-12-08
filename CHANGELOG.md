@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Added
 
+- **Annotate any diff**: the hover `+` and inline comment cards now work in ordinary diffs too — commit comparisons, Local Changes (the working-tree side stays editable), even clipboard comparisons — without creating a review. Annotations live only in the project session's memory: closing the project forgets them, and *Clear All Diff Annotations* forgets them on demand. *Copy All Diff Annotations* collects every open annotation into one agent prompt, with the code as it was when each annotation was written; a card whose code changed since says "stale". Nothing is saved to disk, and the review workflow is unchanged.
+
 ### Changed
 
 ### Fixed

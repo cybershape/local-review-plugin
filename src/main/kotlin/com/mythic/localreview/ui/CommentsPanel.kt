@@ -94,12 +94,14 @@ class CommentsPanel(private val project: Project, private val service: ReviewSer
         Anchor.Review -> "Review"
         is Anchor.File -> a.path
         is Anchor.Lines -> a.path + ":" + a.ranges.joinToString("/") { if (it.endLine != it.startLine) "${it.startLine}-${it.endLine}" else "${it.startLine}" }
+        is Anchor.Diff -> a.path + ":" + a.ranges.joinToString("/") { if (it.endLine != it.startLine) "${it.startLine}-${it.endLine}" else "${it.startLine}" }
     }
 
     private fun sortKey(c: Annotation): Triple<String, Int, Long> = when (val a = c.anchor) {
         Anchor.Review -> Triple("", 0, c.createdAt)
         is Anchor.File -> Triple(a.path, 0, c.createdAt)
         is Anchor.Lines -> Triple(a.path, a.ranges.minOf { it.startLine }, c.createdAt)
+        is Anchor.Diff -> Triple(a.path, a.ranges.minOf { it.startLine }, c.createdAt)
     }
 
     fun refresh() {

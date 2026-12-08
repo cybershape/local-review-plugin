@@ -45,6 +45,15 @@ Comments that belong to no lines, as their own editor tab (`ui/notes/`); no form
 - [x] Toolbar actions, Comments-tab double-click reveals the note, tab closes with the review
 - [x] Smoked in `runIde`: split next to the diff, add/reply/resolve/show resolved, persistence across restarts, narrow-pane layout (compact composer, wrapping buttons)
 
+## Follow-up: ephemeral diff annotations (done, unreleased)
+
+Annotate any ordinary diff (including the working tree) without a review; copy the annotations to an agent and forget them.
+Memory-only by design — nothing is persisted, the shared spec and D4 are untouched (`docs/DESIGN.md` "Ephemeral diff annotations").
+
+- [x] P1 `Anchor.Diff` (memory-only), `DiffNotes`/`DiffNotesService` (session cache), `DiffNotePrompts` (single + aggregated prompt, stale check); unit tested
+- [x] P2 Shared inline machinery extracted (`DiffCommentSupport`), `DiffNotesController` on every text diff without a review context; headless integration tests written (they run on a full IDE; Rebased lacks the facet service the fixture needs, like the existing diff tests)
+- [x] P3 *Copy All Diff Annotations* / *Clear All Diff Annotations* in the diff toolbar, docs, changelog
+
 ## Verification done
 
 * Conformance: all spec vectors, the `examples/` fold and evaluation, and the submodule drift test.

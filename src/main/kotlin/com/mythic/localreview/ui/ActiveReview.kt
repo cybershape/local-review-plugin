@@ -128,6 +128,7 @@ class ActiveReview(
             Anchor.Review -> null
             is Anchor.File -> a.path
             is Anchor.Lines -> a.path
+            is Anchor.Diff -> a.path
         }
     }
 }

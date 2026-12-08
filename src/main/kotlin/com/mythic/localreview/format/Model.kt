@@ -65,6 +65,12 @@ sealed interface Anchor {
 
     /** About lines of one changed file: one range per side, at most two. */
     data class Lines(val path: String, val oldPath: String?, val pin: Pin, val ranges: List<AnchorRange>) : Anchor
+
+    /**
+     * Plugin-local anchor of an ephemeral diff annotation: like [Lines] but without a pin, because the compared sides need not be
+     * commits (a working tree is allowed). Memory-only: never written to a review log ([EventCodec.encodeAnchor] refuses it).
+     */
+    data class Diff(val path: String, val oldPath: String?, val ranges: List<AnchorRange>) : Anchor
 }
 
 /** A field an edit may leave alone: `null` for the field itself means "absent", `Field(x)` means "set to x" (x may itself be null). */

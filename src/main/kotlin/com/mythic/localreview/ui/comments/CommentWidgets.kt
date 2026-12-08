@@ -188,8 +188,8 @@ interface CommentCardActions {
     fun deleteReply(c: Annotation, r: Reply)
 }
 
-/** Read-only display of one comment with its replies, and Edit / Resolve / Reply / Delete buttons. */
-class CommentCard(val comment: Annotation, actions: CommentCardActions) : JPanel(BorderLayout()), WidthAdjustable {
+/** Read-only display of one comment with its replies, and Edit / Resolve / Reply / Delete buttons. [stale] adds a hint that the code changed since. */
+class CommentCard(val comment: Annotation, actions: CommentCardActions, stale: Boolean = false) : JPanel(BorderLayout()), WidthAdjustable {
     override var contentWidth: Int = JBUI.scale(INLINE_WIDTH)
     private val bodyArea = JBTextArea(comment.body)
 
@@ -207,8 +207,14 @@ class CommentCard(val comment: Annotation, actions: CommentCardActions) : JPanel
         }
         val meta = StringBuilder()
         if (comment.status != AnnotationStatus.OPEN) meta.append("  ·  ").append(comment.status.label)
+        if (stale) meta.append("  ·  stale (code changed)")
         if (comment.isRuleCandidate) meta.append("  ·  rule candidate")
-        (comment.anchor as? Anchor.Lines)?.ranges?.filter { it.endLine != it.startLine }?.forEach {
+        val ranges = when (val a = comment.anchor) {
+            is Anchor.Lines -> a.ranges
+            is Anchor.Diff -> a.ranges
+            else -> null
+        }
+        ranges?.filter { it.endLine != it.startLine }?.forEach {
             meta.append("  ·  lines ${it.startLine}–${it.endLine}")
         }
         val metaLabel = JBLabel(meta.toString()).apply { foreground = JBColor.GRAY }

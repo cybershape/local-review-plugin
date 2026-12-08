@@ -1,6 +1,6 @@
 # Local Diff Review — Design
 
-A JetBrains IDE plugin (developed against PyCharm, usable in any IntelliJ-platform IDE with the Git plugin)
+A JetBrains IDE plugin (developed against a locally installed IntelliJ-platform IDE, usable in any IntelliJ-platform IDE with the Git plugin)
 for reviewing **local** git changes — typically AI-authored — before they are pushed for human review.
 
 ## Goals
@@ -46,7 +46,7 @@ from its `MANIFEST.sha256`. Problems found while implementing go to `spec/FINDIN
 
 Decisions made without asking (low-regret, easy to change):
 
-* **Kotlin**, Gradle + IntelliJ Platform Gradle Plugin 2.x, built against the **locally installed PyCharm** (build 262, JBR 25). Depends only on `com.intellij.modules.platform` + `Git4Idea`, so it is not PyCharm-specific.
+* **Kotlin**, Gradle + IntelliJ Platform Gradle Plugin 2.x, built against a **locally installed IntelliJ-platform IDE** (`ideLocalPath` in `gradle.properties`; currently Rebased, IntelliJ Community 263, compiled with the machine's JDK 25). Depends only on `com.intellij.modules.platform` + `Git4Idea`, so it is not specific to any one IDE product. `sinceBuild` stays 262; release verification must still cover 262 (see docs/PUBLISHING.md).
 * **kotlinx.serialization** JSON (bundled in the platform), used as a tree (`JsonElement`): readers must tolerate unknown events and fields, so data classes with a fixed shape would be the wrong tool. `review.json` is written by a small canonical writer that matches `JSON.stringify(v, null, 2)` byte for byte, so two devices that import the same review write the same bytes.
 * Store root defaults to `~/.local-review/`, configurable in Settings.
 * The `format` and `store` packages have **no IDE dependency** and are unit-tested with plain JUnit.
@@ -183,6 +183,23 @@ What we reuse instead (all public, stable-or-widely-used platform APIs):
 * Comparison for hunks uses the IDE's engine with whitespace-sensitive settings forced on the review viewer, because a
   whitespace-only change is part of the change set and a hunk that hid it could never be marked.
 
+## Ephemeral diff annotations (plugin extension)
+
+Ordinary diffs (any text diff without a review context — commit comparisons, Local Changes, clipboard comparisons) carry the same
+hover "+" and inline cards, backed by a **memory-only** layer, not by reviews:
+
+* `DiffNotesService`/`DiffNotes` hold annotations per project session, keyed by the comparison's two content titles; nothing is
+  written to disk, no group/committer/store is involved, closing the project forgets everything. The durability rules above apply
+  to persisted state only; this layer persists none. D4 and the shared spec are untouched: `Anchor.Diff` (no pin) exists only in
+  memory, and the review codec refuses to write it.
+* The purpose is the hand-off to an agent: the code snapshot taken when the annotation was written is embedded in the prompt
+  (`DiffNotePrompts`), so the prompt stays exact even if the file changes afterwards. *Copy All Diff Annotations* collects every
+  open annotation of the session into one prompt; *Clear All Diff Annotations* forgets them.
+* The working-tree side stays editable. A document edit re-reads the lines; a card whose snapshot no longer matches says
+  "stale (code changed)" — it never follows or rewrites the anchor.
+* The inline machinery (editor targets, hover "+", inlays, highlights) is shared with the review controller
+  (`ui/diff/DiffCommentSupport.kt`); hunk/progress marks remain review-only.
+
 ## Components
 
 ```
@@ -193,7 +210,7 @@ store/   EventLogWriter, DeviceIdentity, ReviewGroups/ReviewGroup/OpenReview, Gr
 core/    GitCli, GitCommitter, GroupSync, SshKeys, AtomicFiles                                        [no IDE deps]
 export/  Markdown / JSON / agent prompt / AGENTS.md proposal                                          [no IDE deps]
 ui/      ReviewService (lifecycle, analysis, writes), tool window (changes tree, comments tab), actions, dialogs,
-         diff/ (DiffExtension: inline comments, add-comment gutter, hunk marks), settings
+         diff/ (DiffExtension: inline comments, add-comment gutter, hunk marks; DiffNotesController: memory-only annotations on ordinary diffs), settings
          notes/ (the review notes tab: comments with `scope: review`, an editor tab on a virtual file so it can be split beside a diff)
 spec/    git submodule: the frozen specification, its vectors and example
 ```
